@@ -38,7 +38,10 @@ export function buildServer(env: Env, props: Props) {
     try {
       const s = await reportStatus(env, uid, args);
       return text({ saved: true, status: s });
-    } catch (e) { return fail((e as Error).message); }
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "";
+      return fail(msg.startsWith("Too many bots") ? msg : "Could not save the status.");
+    }
   });
 
   server.registerTool("get_status", {

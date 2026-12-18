@@ -66,7 +66,8 @@ function describe(s){const p=['📡 '+T.from_];
 async function pull(){
   if(!tok||DEMO)return;
   try{const j=await api('/mcp/api/statuses');const bots=CB.bots;
-    j.bots.forEach(s=>{let b=bots.find(x=>x.name.toLowerCase()===s.bot_name.toLowerCase());
+    const same=s=>s.normalize('NFC').toLowerCase();
+    j.bots.forEach(s=>{let b=bots.find(x=>same(x.name)===same(s.bot_name));
       if(!b){b={name:s.bot_name,purpose:'',color:'verde',status:'',updated:''};bots.push(b)}
       b.color=COL[s.colour]||b.color;b.status=describe(s);b.live=true;b.updated=new Date(s.updated_at).toLocaleString(window.CB_I18N.locale,{dateStyle:'short',timeStyle:'short'})});
     CB.save();msg(j.bots.length?fmt(T.on,{t:CB.stamp()}):T.none);
@@ -74,7 +75,8 @@ async function pull(){
   ui();
 }
 function disconnect(quiet){
-  if(tok&&tok.refresh&&!quiet)meta().then(m=>fetch(m.revocation_endpoint||m.token_endpoint,{method:'POST',body:new URLSearchParams({token:tok.refresh,client_id:(get('cb-live-client')||{}).id||''})})).catch(()=>{});
+  const refresh=tok&&tok.refresh,clientId=(get('cb-live-client')||{}).id||'';
+  if(refresh&&!quiet)meta().then(m=>fetch(m.revocation_endpoint||m.token_endpoint,{method:'POST',body:new URLSearchParams({token:refresh,token_type_hint:'refresh_token',client_id:clientId})})).catch(()=>{});
   tok=null;set('cb-live',null);if(!quiet)msg(window.CB_I18N.live.off||'');ui();
 }
 async function del(){if(!confirm(T.confirmDel))return;try{await api('/mcp/api/me',{method:'DELETE'});tok=null;set('cb-live',null);msg(T.deleted)}catch(e){msg(T.fail)}ui()}

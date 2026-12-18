@@ -19,9 +19,8 @@ PAGES = {  # plantilla: (ruta en inglés, ruta en español, prefijo de claves)
     "privacy": ("/privacy.html", "/es/privacidad.html", "privacy"),
 }
 TPL = os.path.join(ROOT, "src", "templates")
-# Mientras la plantilla del bot no tenga enlace real (TEMPLATE en src/i18n.py), la web cuenta la instalación con el prompt.
-# Con enlace (scripts/rellenar-placeholders.sh --template, o CB_TEMPLATE=https://… para probar) cuenta la historia
-# de instalación: prompt para el bot actual como acción principal; plantilla para un bot nuevo como alternativa.
+# Con el enlace de plantilla (TEMPLATE en src/i18n.py, o CB_TEMPLATE=https://… para probar otro) la web
+# ofrece el prompt para el bot actual y la plantilla para un bot nuevo. Sin enlace https, solo cuenta el prompt.
 #   - Textos: una clave «x_tpl» en src/i18n.py sustituye a «x» cuando hay plantilla.
 #   - Plantillas HTML: {{#TPL}}…{{/TPL}} solo sale con plantilla; {{^TPL}}…{{/TPL}}, solo sin ella.
 TEMPLATE = os.environ.get("CB_TEMPLATE") or i18n.TEMPLATE

@@ -190,7 +190,7 @@ footer nav a:hover{text-decoration:underline}
 </div>
 <p class="sr" id="ho-live" aria-live="polite"></p>
 <div class="ho-tools">
-  <div class="card"><h3 style="margin:0 0 8px;font-size:1rem">📄 {{d_h_preview}}</h3><pre id="ho-md" tabindex="0"></pre><div class="row" style="margin-top:10px"><button type="button" class="ghost" id="ho-copy">{{d_h_copy}}</button><button type="button" class="ghost" id="ho-dl">{{d_h_download}}</button></div></div>
+  <div class="card"><h3 id="ho-preview-h" style="margin:0 0 8px;font-size:1rem">📄 {{d_h_preview}}</h3><pre id="ho-md" tabindex="0" aria-labelledby="ho-preview-h"></pre><div class="row" style="margin-top:10px"><button type="button" class="ghost" id="ho-copy">{{d_h_copy}}</button><button type="button" class="ghost" id="ho-dl">{{d_h_download}}</button></div></div>
   <div class="card"><h3 style="margin:0 0 8px;font-size:1rem"><label for="ho-paste">📥 {{d_h_paste}}</label></h3><textarea id="ho-paste" placeholder="{{d_h_pastePh}}" style="min-height:220px"></textarea><div class="row" style="margin-top:10px"><button type="button" class="ghost" id="ho-show">{{d_h_show}}</button></div></div>
 </div>
 </section>

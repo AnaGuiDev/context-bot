@@ -48,6 +48,8 @@ Your conversations, files and GitHub token are **never** sent. The numbers are t
 
 There's also a REST API for the dashboard: `GET /mcp/api/statuses` (add `?history=1` for history) and `DELETE /mcp/api/me`. Both use the same OAuth token.
 
+Disconnecting in the dashboard removes this browser's tokens and revokes that connection on the server. Saved statuses stay until you delete them.
+
 ## Deleting your data
 
 There are three ways:

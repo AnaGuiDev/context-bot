@@ -22,6 +22,8 @@ function stamp(){return new Date().toLocaleString(T.locale,{dateStyle:'short',ti
 const opt=(v,cur,txt)=>`<option value="${v}"${cur===v?' selected':''}>${txt}</option>`;
 $('r-freq').innerHTML=Object.keys(FREQ).map(k=>opt(k,'varias',FREQ[k])).join('');
 function render(){
+  const active=document.activeElement;
+  const sel=active&&active.classList&&active.classList.contains('st')?{i:active.dataset.i,start:active.selectionStart,end:active.selectionEnd}:null;
   const order={rojo:0,amarillo:1,verde:2};const list=$('list');
   ['verde','amarillo','rojo'].forEach(c=>$('n-'+c).textContent=bots.filter(b=>b.color===c).length);
   $('onboarding').hidden=isDemo||bots.length>0;
@@ -39,12 +41,14 @@ function render(){
       <button type="button" class="del" data-i="${i}" title="${T.remove}">🗑 ${T.remove}…</button>
     </div>
   </article>`).join('');
+  if(sel&&list.querySelector){const n=list.querySelector('textarea.st[data-i="'+sel.i+'"]');if(n){n.focus();try{n.setSelectionRange(sel.start,sel.end)}catch(e){}}}
 }
 $('add').addEventListener('submit',e=>{e.preventDefault();const n=$('name').value.trim();if(!n)return;bots.push({name:n,purpose:$('purpose').value.trim(),color:'verde',status:'',updated:stamp()});e.target.reset();save()});
 $('list').addEventListener('change',e=>{const i=+e.target.dataset.i;if(e.target.classList.contains('col')){bots[i].color=e.target.value;bots[i].updated=stamp();save()}});
 $('list').addEventListener('input',e=>{if(!e.target.classList.contains('st'))return;const i=+e.target.dataset.i;bots[i].status=e.target.value;const c=parseStatus(e.target.value);bots[i].updated=stamp();if(!isDemo)try{localStorage.setItem(KEY,JSON.stringify(bots))}catch(x){}if(c&&c!==bots[i].color){bots[i].color=c;render()}});
 $('list').addEventListener('click',e=>{if(e.target.classList.contains('del')){const i=+e.target.dataset.i;if(confirm(fmt(T.confirmBot,{n:bots[i].name}))){bots.splice(i,1);save()}}});
-$('export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:2,bots,rutinas},null,2)],{type:'application/json'}));a.download='context-bot.json';a.click()};
+function download(name,blob){const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500)}
+$('export').onclick=()=>download('context-bot.json',new Blob([JSON.stringify({version:2,bots,rutinas},null,2)],{type:'application/json'}));
 $('import').onclick=()=>{const t=prompt(T.importPrompt);if(!t)return;try{const raw=JSON.parse(t);const d=Array.isArray(raw)?raw:raw.bots;if(!Array.isArray(d))throw 0;bots=d.map(b=>({name:String(b.name||'Bot'),purpose:String(b.purpose||''),color:['verde','amarillo','rojo'].includes(b.color)?b.color:({green:'verde',yellow:'amarillo',red:'rojo'})[b.color]||'verde',status:String(b.status||''),updated:String(b.updated||stamp())}));const r=Array.isArray(raw)?null:(raw.rutinas||raw.routines);if(r)rutinas=cleanR(r);save();rsave()}catch(e){alert(T.importError)}};
 function judge(r){
   if(r.need==='no')return ['rojo',T.judge.unneeded];
@@ -103,13 +107,24 @@ function hoMd(s){const M=H.md,o=s.items,d=new Date(),pad=n=>String(n).padStart(2
   const date=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
   const li=a=>a.length?a.map(x=>'- '+x).join('\n'):'- —';
   return `# ${M.title}\n${M.from_}: ${s.name}\n${M.date}: ${date}\n\n${M.reviewed}\n${M.nosecrets}\n\n## ${M.memory}\n${li(o.memory)}\n\n## ${M.tasks}\n### ${M.tasks_sub}\n${li(o.tasks)}\n\n## ${M.files}\n${li(o.files)}\n\n## ${M.routines}\n${li(o.routines)}\n\n## ${M.next}\n${M.nextText}\n`}
-function hoParse(t){const o={memory:[],tasks:[],files:[],routines:[]};let g=null,name='';
+function sectionGroup(title){
+  const x=title.toLowerCase();
+  // «Rutinas» contiene «ruta»: las rutinas se deciden antes que archivos y rutas.
+  if(/\brutin|\broutine/.test(x))return 'routines';
+  if(/memor|\breglas?\b|\brules?\b|preferenc|c[oó]mo se hace|how things are done/.test(x))return 'memory';
+  if(/archiv|\bfiles?\b|\brutas?\b|\bpaths?\b/.test(x))return 'files';
+  if(/\btareas?\b|\btasks?\b|\bestado\b|\bstatus\b|\bcurso\b|\bprogress\b|\bpendientes?\b|\bpending\b/.test(x))return 'tasks';
+  return null;
+}
+function hoParse(t){const o={memory:[],tasks:[],files:[],routines:[]};let g=null,name='',color='rojo';
   t.split(/\r?\n/).forEach(l=>{const h=l.match(/^##\s+(.+)/);
-    if(h&&!/^###/.test(l)){const x=h[1].toLowerCase();g=/memor/.test(x)?'memory':/archiv|file|ruta|path/.test(x)?'files':/rutin|routine/.test(x)?'routines':/estado|status|curso|progress|tarea|task|pendiente|pending/.test(x)?'tasks':null;return}
-    const n=l.match(/^(?:bot_origen|from_bot)\s*:\s*(.+)/i);if(n){name=n[1].trim();return}
+    if(h&&!/^###/.test(l)){g=sectionGroup(h[1]);return}
+    const n=l.match(/^(?:bot_origen|from_bot|source_bot)\s*:\s*(.+)/i);if(n){name=n[1].trim();return}
+    const light=l.match(/^light_at_handoff\s*:\s*(green|yellow|red|verde|amarillo|rojo)\s*$/i);
+    if(light){color={green:'verde',yellow:'amarillo',red:'rojo',verde:'verde',amarillo:'amarillo',rojo:'rojo'}[light[1].toLowerCase()];return}
     if(!g)return;const b=l.match(/^\s*[-*]\s+(.+)/);if(b&&b[1].trim()!=='—'){o[g].push(b[1].trim());return}
     const r=l.match(/^\|(.+)\|\s*$/);if(r&&g==='routines'&&!/^[\s|:-]+$/.test(r[1])){const c=r[1].split('|').map(x=>x.trim());if(!/^(nombre|name)$/i.test(c[0]))o[g].push(c.slice(0,2).filter(Boolean).join(' · '))}});
-  return G.some(k=>o[k].length)?{name:name||H.pasted,color:'rojo',items:o}:null}
+  return G.some(k=>o[k].length)?{name:name||H.pasted,color,items:o}:null}
 function hoGo(){const s=hoCurrent();if(!s)return;hoShow();const run=hoRun,all=[];
   G.forEach(g=>s.items[g].forEach((x,j)=>all.push({g,x,j})));
   const box=$('ho'),nw=$('ho-new'),done=()=>{if(run!==hoRun)return;box.classList.remove('run');nw.classList.add('done');$('ho-newlight').className='mini verde';$('ho-oldlight').className='mini verde';$('ho-newstate').textContent='✅ '+H.ready;$('ho-live').textContent=fmt(H.done,{n:all.length});$('ho-go').textContent=H.again};
@@ -117,6 +132,7 @@ function hoGo(){const s=hoCurrent();if(!s)return;hoShow();const run=hoRun,all=[]
   if(RM()||!all.length){all.forEach(land);done();return}
   box.classList.add('run');$('ho-live').textContent=fmt(H.moving,{n:all.length});
   all.forEach((it,n)=>setTimeout(()=>{if(run!==hoRun)return;const src=document.querySelector(`#ho-oldgroups [data-k="${it.g}-${it.j}"]`),dst=document.querySelector(`#ho-newgroups .chips[data-g="${it.g}"]`);
+    if(!src||!dst||typeof src.getBoundingClientRect!=='function'){if(dst)land(it);if(n===all.length-1)setTimeout(done,0);return}
     const a=src.getBoundingClientRect(),z=dst.getBoundingClientRect(),f=src.cloneNode(true);f.classList.add('fly');Object.assign(f.style,{left:a.left+'px',top:a.top+'px',width:a.width+'px',margin:0});document.body.appendChild(f);src.classList.add('sent');
     requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transform=`translate(${z.left-a.left+8}px,${z.top-a.top+4}px) scale(.9)`;f.style.opacity='.2'}));
     setTimeout(()=>{f.remove();if(run===hoRun)land(it);if(n===all.length-1)setTimeout(done,350)},720)},n*260))}
@@ -126,7 +142,7 @@ $('ho-edit').addEventListener('input',e=>{const g=e.target.dataset.g;if(!g)retur
   if(!hoSrc&&s.i!=null){bots[s.i].handoff=s.items;if(!isDemo)try{localStorage.setItem(KEY,JSON.stringify(bots))}catch(x){}}
   hoSrc=hoSrc&&{...hoSrc,items:s.items};$('ho-oldgroups').innerHTML=groups(s.items,'old');$('ho-newgroups').innerHTML=groups(s.items,'new');$('ho-md').textContent=hoMd(s);$('ho-new').classList.remove('done')});
 $('ho-copy').onclick=async()=>{try{await navigator.clipboard.writeText($('ho-md').textContent)}catch(e){const r=document.createRange();r.selectNodeContents($('ho-md'));getSelection().removeAllRanges();getSelection().addRange(r);document.execCommand('copy')}$('ho-copy').textContent=H.copied;setTimeout(()=>$('ho-copy').textContent=H.copy,1600)};
-$('ho-dl').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([$('ho-md').textContent],{type:'text/markdown'}));a.download='TRASPASO.md';a.click()};
+$('ho-dl').onclick=()=>download('TRASPASO.md',new Blob([$('ho-md').textContent],{type:'text/markdown'}));
 $('ho-show').onclick=()=>{const p=hoParse($('ho-paste').value);if(!p){alert(H.parseError);return}hoSrc=p;hoFill();$('handoff').scrollIntoView({behavior:RM()?'auto':'smooth'});setTimeout(hoGo,RM()?0:400)};
 $('list').addEventListener('click',e=>{const b=e.target.closest('.ho-btn');if(!b)return;hoSrc=null;$('ho-pick').value=b.dataset.i;hoFill();$('handoff').scrollIntoView({behavior:RM()?'auto':'smooth'});setTimeout(hoGo,RM()?0:500)});
 const _render=render;render=function(){_render();
@@ -134,5 +150,5 @@ const _render=render;render=function(){_render();
   hoFill()};
 render();
 // Gancho para live.js (estado en directo opcional)
-window.CB={get bots(){return bots},save:()=>save(),stamp};
+window.CB={get bots(){return bots},save:()=>save(),stamp,parseHandoff:hoParse};
 })();

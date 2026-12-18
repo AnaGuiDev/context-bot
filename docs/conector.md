@@ -48,6 +48,8 @@ Cada informe lleva solo esto:
 
 También hay una API REST para el panel: `GET /mcp/api/statuses` (con `?history=1` para el historial) y `DELETE /mcp/api/me`. Las dos piden el mismo token OAuth.
 
+Desconectar en el panel quita los tokens de este navegador y revoca esa conexión en el servidor. Los estados guardados siguen ahí hasta que los borres.
+
 ## Borrar tus datos
 
 Tienes tres formas de hacerlo:

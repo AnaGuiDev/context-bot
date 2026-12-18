@@ -22,7 +22,11 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 - Privacidad diferenciada entre modo local y conector opcional; textos de plantilla preparados para publicar en Grok por separado.
 
 ### Corregido
-- Privacidad de la FAQ, del paso de estado en directo y de los README: incluyen el ID numérico de GitHub y las notas breves, y ya no dicen que el panel lo guarda todo en el navegador.
+- El panel ya no mete la sección «Rutinas» de un `TRASPASO.md` en archivos: «rutinas» contiene «ruta». También reconoce las secciones del Migrator (reglas, cómo se hace, tareas, archivos) y el nombre `source_bot`.
+- Desconectar el estado en directo revoca el token de renovación en el servidor. Antes se borraba el token local antes de enviarlo. La privacidad y las guías del conector, en los dos idiomas, lo dicen.
+- Una preferencia de idioma que no sea `en` o `es` ya no recarga la página una y otra vez.
+- Al pegar un STATUS que cambia el color, el cursor se queda en el texto. Un estado en directo con el mismo nombre en otra forma Unicode no crea un bot duplicado.
+- Un fallo inesperado al guardar el estado no devuelve el mensaje interno de la base.
 - Los botones de copiar y de pausa del semáforo, y los botones del panel, miden al menos 44 px. Los controles de quitar siguen siendo texto.
 - Conector: nombres habituales con acentos y puntuación, borrado individual con confirmación, límite de registros OAuth y errores seguros cuando GitHub no responde correctamente.
 - El panel solo acepta el conector oficial o un servidor local; elimina destinos guardados no permitidos. CSP generada por página con hashes de los scripts y cabeceras explícitas para savings-scan.sh.

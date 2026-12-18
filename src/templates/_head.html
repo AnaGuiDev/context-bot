@@ -9,7 +9,7 @@
 <script>
 /* Idioma: respeta la elección guardada; si no hay, en la versión inglesa (por defecto) pasa a español cuando el navegador lo prefiere. */
 (function(){try{var L=document.documentElement.lang,p=localStorage.getItem('cb-lang'),n=((navigator.languages&&navigator.languages[0])||navigator.language||'').toLowerCase();
-var w=p||(L==='en'&&n.indexOf('es')===0?'es':L);if(w!==L){location.replace('{{ALT}}'+location.search+location.hash)}}catch(e){}})();
+if(p!=='en'&&p!=='es')p='';var w=p||(L==='en'&&n.indexOf('es')===0?'es':L);if(w!==L){location.replace('{{ALT}}'+location.search+location.hash)}}catch(e){}})();
 </script>
 <meta name="theme-color" content="#f4ecdc">
 <meta name="color-scheme" content="light">
